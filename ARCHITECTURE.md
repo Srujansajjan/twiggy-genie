@@ -58,3 +58,18 @@ REST clients ──/api/*──────────────────�
 - **In-memory store** is the deliberate trade-off for a one-file, zero-dependency deploy.
   The seams are the `users/tokens` Maps and `tools` functions; Postgres would slot in
   behind them without API changes.
+
+## Data model
+
+- Restaurant: id (R001…), name, city, cuisines, rating, lat/lng, is_open, description (sanitized before serving).
+- Dish: id (D0001…), restaurant_id, name, price, veg/Jain flags, allergens, spice level, prep_minutes, rating.
+- User: id, email, scrypt password hash, profile (address, city, diet, allergens, budget, lat/lng), cart, orders, confirmations — all per-user isolated.
+- Cart: restaurant_id + items {dish_id, qty}; one restaurant per cart.
+- Confirmation: id bound to SHA-256 hash of cart contents + 5-minute expiry; place_order requires it.
+- Order: id, items, total, status PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED (simulator), ETA = prep + travel.
+
+## Trade-offs
+
+- In-memory state per instance: zero-dependency, instant deploy; swap Maps for Postgres for multi-instance production.
+- Rule-based Genie agent instead of an LLM: deterministic, no API key/cost, guardrails identical to MCP path; an LLM can be layered on the same tools later.
+- Single file server: easy to audit end-to-end for the walkthrough; split into modules as it grows.

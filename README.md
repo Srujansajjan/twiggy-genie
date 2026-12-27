@@ -136,3 +136,20 @@ evals/run.js         intent evals -> evals/results.json
 test/test.js         node --test suite
 ARCHITECTURE.md      design notes
 ```
+
+## .env.example
+
+No secrets or API keys are required. Optional environment variables are documented in `.env.example` (`PORT`, `SIM_SPEED`).
+
+## Test logins
+
+No pre-seeded login is needed: sign up in the Genie web app with any email/password, or get an automated-test token via `POST /api/eval/token` (see Test token above) and use it as the MCP Bearer token.
+
+## Feature status
+
+- Done: auth/profile, commerce API with filters + order lifecycle simulator, authenticated MCP server (search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order), Genie streaming chat with tool-call trace + live cart, code-level allergen/diet/budget/injection guardrails, evals (39/40 intents, 0 violations), voice input + basic Hinglish.
+- Not done: real payments, persistent database (state is in-memory per instance), restaurant-side dashboard.
+
+## AI usage log
+
+Built with AI assistance (Muse) for implementation, tests and docs, from the provided brief and dataset; architecture and guardrail decisions are documented in ARCHITECTURE.md.
