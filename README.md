@@ -8,6 +8,11 @@ provided dataset: 120 restaurants, 3,000 dishes, 6 cities (`data/`).
 > "Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian"
 > — works in Genie, Claude Desktop, Cursor, or MCP Inspector, with guardrails enforced in code.
 
+## Live
+
+- **Genie web app:** https://twiggy-genie-teal-eight.vercel.app
+- **MCP endpoint:** `POST https://twiggy-genie-teal-eight.vercel.app/mcp` (Bearer token — see Test token below)
+
 ## Run locally
 
 ```bash
