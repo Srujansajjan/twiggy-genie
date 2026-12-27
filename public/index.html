@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy Genie 🧞</title><style>
+body{font-family:system-ui;margin:0;background:#fff7ed;color:#1c1917}header{background:#ea580c;color:#fff;padding:14px 20px;font-weight:700;font-size:20px}
+main{display:grid;grid-template-columns:1fr 320px;gap:16px;max-width:1100px;margin:16px auto;padding:0 12px}@media(max-width:760px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #fed7aa;border-radius:14px;padding:14px}#log{height:52vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.msg{padding:9px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap}.me{align-self:flex-end;background:#ffedd5}.bot{align-self:flex-start;background:#f5f5f4}
+.tool{font:12px monospace;color:#9a3412}form{display:flex;gap:8px;margin-top:10px}input,select{padding:10px;border:1px solid #fdba74;border-radius:10px}
+#msg{flex:1}button{background:#ea580c;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+</style></head><body><header>🧞 Twiggy Genie — order by chatting (MCP tools under the hood)</header>
+<main><section class="card">
+<div class="row"><select id="diet"><option>veg</option><option>jain</option><option>eggetarian</option><option>nonveg</option></select>
+<select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
+<input id="allergens" placeholder="allergens e.g. peanut,dairy" size="18"><input id="budget" type="number" value="500" style="width:80px">
+<button onclick="newUser()">Start</button></div>
+<div id="log"></div>
+<form onsubmit="return sendMsg(event)"><input id="msg" placeholder='Try: "spicy veg under 300, no peanuts" · Hinglish: "teekha khana 300 ke andar"'>
+<button type="button" onclick="voice()" title="Voice ordering">🎤</button><button>Send</button></form>
+<p class="tool">Bonus: voice (Web Speech) + Hinglish. Genie always previews and waits for “yes”.</p></section>
+<aside class="card"><h3>🛒 Live cart</h3><div id="cart">Empty</div><h3>Tool trace</h3><div id="trace" class="tool"></div></aside></main>
+<script>
+let token=null;const $=id=>document.getElementById(id);
+function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;$('log').appendChild(d);$('log').scrollTop=1e9;return d;}
+async function newUser(){const r=await fetch('/api/eval/token',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({diet:$('diet').value,city:$('city').value,budget:+$('budget').value,allergens:$('allergens').value.split(',').map(s=>s.trim()).filter(Boolean)})});
+ token=(await r.json()).token;add('Namaste! Profile set ('+$('diet').value+', '+$('city').value+'). What would you like to eat?','bot');}
+function renderCart(c){$('cart').innerHTML=c&&c.items.length?c.items.map(i=>i.name+' × '+i.quantity+' — ₹'+i.line_total).join('<br>')+'<hr><b>Total ₹'+c.total+'</b>'+(c.over_budget?' ⚠ over budget':''):'Empty';}
+async function sendMsg(e){e.preventDefault();if(!token)await newUser();const m=$('msg').value.trim();if(!m)return false;$('msg').value='';
+ add(m,'me');const bot=add('…','bot');
+ const r=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({message:m})});
+ const text=await r.text();let out=null,streamed='';
+ for(const block of text.split('\n\n')){const ev=(block.match(/event: (\w+)/)||[])[1],data=(block.match(/data: (.*)/s)||[])[1];if(!data)continue;
+  if(ev==='tool')$('trace').innerHTML+='🔧 '+JSON.parse(data).tool+'<br>';
+  if(ev==='token'){streamed+=JSON.parse(data);bot.textContent=streamed;}
+  if(ev==='done')out=JSON.parse(data);}
+ if(out){bot.textContent=out.message;renderCart(out.cart);
+  if(out.order){const t=setInterval(async()=>{const o=await(await fetch('/api/orders/'+out.order.id,{headers:{Authorization:'Bearer '+token}})).json();
+   add('📦 '+o.order.id+': '+o.order.status,'bot');if(o.order.status==='DELIVERED')clearInterval(t);},15000);}}
+ return false;}
+function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return alert('Voice not supported in this browser');
+ const rec=new SR();rec.lang='en-IN';rec.onresult=e=>{$('msg').value=e.results[0][0].transcript;sendMsg(new Event('submit'));};rec.start();}
+newUser();
+</script></body></html>

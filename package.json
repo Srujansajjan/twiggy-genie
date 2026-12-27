@@ -1,0 +1,1 @@
+{"name":"twiggy-genie","version":"1.0.0","private":true,"description":"Twiggy commerce API + MCP server + Genie web agent (zero dependencies)","main":"server.js","scripts":{"start":"node server.js","test":"node --test test/test.js","eval":"node evals/run.js"},"engines":{"node":">=18"}}
